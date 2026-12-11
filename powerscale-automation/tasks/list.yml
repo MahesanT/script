@@ -1,0 +1,17 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: list_what, prompt: "What? access_zones, users, groups, nfs_exports", default: "nfs_exports" }
+    - { name: list_zone, prompt: "Access zone (blank = System)", default: "{{ default_zone }}" }
+  loop_control: { loop_var: q }
+
+- name: Query {{ list_what }}
+  dellemc.powerscale.info:
+    gather_subset: ["{{ list_what }}"]
+    access_zone: "{{ list_zone }}"
+  register: info
+
+- name: Result
+  ansible.builtin.debug:
+    var: info

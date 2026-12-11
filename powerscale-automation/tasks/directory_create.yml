@@ -1,0 +1,30 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: dir_path, prompt: "Directory path (absolute, e.g. /ifs/data/media)" }
+    - { name: dir_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: dir_owner, prompt: "Owner", default: "root" }
+    - { name: dir_group, prompt: "Group", default: "wheel" }
+    - { name: dir_mode, prompt: "POSIX mode", default: "0755" }
+    - { name: dir_quota_gb, prompt: "Hard quota in GB (blank = no quota)" }
+  loop_control: { loop_var: q }
+
+- name: Create directory '{{ dir_path }}'
+  dellemc.powerscale.filesystem:
+    path: "{{ dir_path }}"
+    access_zone: "{{ dir_zone }}"
+    owner: { name: "{{ dir_owner }}", provider_type: "{{ default_provider }}" }
+    group: { name: "{{ dir_group }}", provider_type: "{{ default_provider }}" }
+    access_control: "{{ dir_mode }}"
+    recursive: true
+    state: present
+
+- name: Apply directory quota
+  ansible.builtin.include_tasks: quota_set.yml
+  vars:
+    quota_path: "{{ dir_path }}"
+    quota_zone: "{{ dir_zone }}"
+    quota_hard_gb: "{{ dir_quota_gb }}"
+    quota_advisory_pct: ""
+  when: (dir_quota_gb | string) != ''

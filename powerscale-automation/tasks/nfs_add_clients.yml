@@ -1,0 +1,3 @@
+---
+- ansible.builtin.include_tasks: _nfs_clients.yml
+  vars: { nfs_client_state: present-in-export }

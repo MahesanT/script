@@ -1,0 +1,3 @@
+tenant_name: acme
+tenant_path: /ifs/acme
+tenant_groupnet: groupnet0

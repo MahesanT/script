@@ -1,0 +1,17 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: tenant_name, prompt: "Tenant (access zone) to DELETE" }
+    - { name: confirm, prompt: "Type the tenant name again to confirm" }
+  loop_control: { loop_var: q }
+
+- name: Confirm
+  ansible.builtin.assert:
+    that: confirm == tenant_name
+    fail_msg: "Confirmation does not match. Aborting."
+
+- name: Delete access zone '{{ tenant_name }}'
+  dellemc.powerscale.accesszone:
+    az_name: "{{ tenant_name }}"
+    state: absent

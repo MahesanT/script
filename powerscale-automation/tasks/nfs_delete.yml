@@ -1,0 +1,19 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: nfs_path, prompt: "Export path to DELETE" }
+    - { name: nfs_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: confirm, prompt: "Type the export path again to confirm" }
+  loop_control: { loop_var: q }
+
+- name: Confirm
+  ansible.builtin.assert:
+    that: confirm == nfs_path
+    fail_msg: "Confirmation does not match. Aborting."
+
+- name: Delete NFS export {{ nfs_path }}   # data on disk is NOT touched
+  dellemc.powerscale.nfs:
+    path: "{{ nfs_path }}"
+    access_zone: "{{ nfs_zone }}"
+    state: absent

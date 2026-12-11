@@ -1,0 +1,32 @@
+---
+- name: Gather user inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: user_name, prompt: "Username" }
+    - { name: user_password, prompt: "Password", secret: true }
+    - { name: user_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: user_provider, prompt: "Provider type", default: "{{ default_provider }}" }
+    - { name: user_primary_group, prompt: "Primary group (blank = skip)" }
+    - { name: user_full_name, prompt: "Full name (blank = skip)" }
+    - { name: user_email, prompt: "Email (blank = skip)" }
+    - { name: user_home, prompt: "Home directory (blank = skip)" }
+    - { name: user_shell, prompt: "Shell (blank = skip)" }
+    - { name: user_uid, prompt: "UID (blank = auto)" }
+  loop_control: { loop_var: q }
+
+- name: Create user '{{ user_name }}'
+  dellemc.powerscale.user:
+    user_name: "{{ user_name }}"
+    user_id: "{{ (user_uid | int) if (user_uid | string) != '' else omit }}"
+    password: "{{ user_password }}"
+    update_password: on_create
+    access_zone: "{{ user_zone }}"
+    provider_type: "{{ user_provider }}"
+    primary_group: "{{ user_primary_group | default(omit, true) }}"
+    full_name: "{{ user_full_name | default(omit, true) }}"
+    email: "{{ user_email | default(omit, true) }}"
+    home_directory: "{{ user_home | default(omit, true) }}"
+    shell: "{{ user_shell | default(omit, true) }}"
+    enabled: true
+    state: present
+  no_log: true

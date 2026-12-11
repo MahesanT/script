@@ -1,0 +1,23 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: quota_path, prompt: "Directory path for quota" }
+    - { name: quota_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: quota_hard_gb, prompt: "Hard limit (GB)" }
+    - { name: quota_advisory_pct, prompt: "Advisory threshold % of hard limit (blank = none)" }
+  loop_control: { loop_var: q }
+
+- name: Set directory quota on {{ quota_path }}
+  dellemc.powerscale.smartquota:
+    path: "{{ quota_path }}"
+    access_zone: "{{ quota_zone }}"
+    quota_type: directory
+    quota:
+      include_snapshots: false
+      include_overheads: false
+      thresholds_on: app_logical_size
+      hard_limit_size: "{{ quota_hard_gb | int }}"
+      cap_unit: GB
+      advisory_limit_size: "{{ ((quota_hard_gb | int) * (quota_advisory_pct | int) / 100) | int if (quota_advisory_pct | string) != '' else omit }}"
+    state: present

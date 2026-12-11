@@ -1,0 +1,15 @@
+---
+# ---- Cluster connection: edit for your lab ----------------------------------
+ps_host: 192.168.1.50          # any node IP / SmartConnect name of the System zone
+ps_port: "8080"                # OneFS platform API port
+ps_user: root                  # needs ISI_PRIV_NFS/AUTH/NAMESPACE/QUOTA/etc. (root/admin is simplest)
+ps_verify_ssl: false           # home labs usually have the self-signed cert
+
+# Password: NEVER store it here. It is read from $POWERSCALE_PASSWORD or prompted.
+ps_password: "{{ lookup('env', 'POWERSCALE_PASSWORD') }}"
+
+# ---- Defaults offered at the prompts ----------------------------------------
+default_groupnet: groupnet0
+default_zone: System
+default_zone_base: /ifs
+default_provider: local

@@ -1,0 +1,21 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: group_name, prompt: "Group to DELETE" }
+    - { name: group_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: group_provider, prompt: "Provider type", default: "{{ default_provider }}" }
+    - { name: confirm, prompt: "Type the group name again to confirm" }
+  loop_control: { loop_var: q }
+
+- name: Confirm
+  ansible.builtin.assert:
+    that: confirm == group_name
+    fail_msg: "Confirmation does not match. Aborting."
+
+- name: Delete group '{{ group_name }}'
+  dellemc.powerscale.group:
+    group_name: "{{ group_name }}"
+    access_zone: "{{ group_zone }}"
+    provider_type: "{{ group_provider }}"
+    state: absent
