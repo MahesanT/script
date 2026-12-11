@@ -1,0 +1,5 @@
+.venv/
+*.retry
+secrets.yml
+vault-pass*
+.collections/

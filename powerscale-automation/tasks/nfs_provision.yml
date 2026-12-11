@@ -1,0 +1,21 @@
+---
+# One-shot "new share" workflow: directory (+owner/mode) -> optional quota -> NFS export + clients.
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: nfs_path, prompt: "Export/directory path (e.g. /ifs/data/media)" }
+    - { name: nfs_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: dir_owner, prompt: "Directory owner", default: "root" }
+    - { name: dir_group, prompt: "Directory group", default: "wheel" }
+    - { name: dir_mode, prompt: "POSIX mode", default: "0755" }
+    - { name: dir_quota_gb, prompt: "Hard quota in GB (blank = none)" }
+  loop_control: { loop_var: q }
+
+- name: Directory (+ quota)
+  ansible.builtin.include_tasks: directory_create.yml
+  vars:
+    dir_path: "{{ nfs_path }}"
+    dir_zone: "{{ nfs_zone }}"
+
+- name: NFS export + clients
+  ansible.builtin.include_tasks: nfs_create.yml

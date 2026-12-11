@@ -1,0 +1,15 @@
+---
+# Ask for variable q.name unless it was already supplied (-e name=value / -e @file).
+# Empty answer -> q.default (or empty string). Secrets are not echoed.
+- name: "Ask: {{ q.name }}"
+  ansible.builtin.pause:
+    prompt: "{{ q.prompt }}{{ ' [' ~ q.default ~ ']' if q.default is defined and q.default != '' else '' }}"
+    echo: "{{ not (q.secret | default(false)) }}"
+  register: _ans
+  when: vars[q.name] is not defined
+
+- name: "Store: {{ q.name }}"
+  ansible.builtin.set_fact:
+    "{{ q.name }}": "{{ _ans.user_input if (_ans.user_input | default('')) != '' else (q.default | default('')) }}"
+  no_log: "{{ q.secret | default(false) }}"
+  when: vars[q.name] is not defined

@@ -1,0 +1,17 @@
+---
+# A "tenant" on OneFS = an access zone with its own base directory and (optionally) own auth providers.
+- name: Gather tenant inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: tenant_name, prompt: "Tenant (access zone) name" }
+    - { name: tenant_path, prompt: "Zone base path", default: "{{ default_zone_base }}/{{ tenant_name }}" }
+    - { name: tenant_groupnet, prompt: "Groupnet", default: "{{ default_groupnet }}" }
+  loop_control: { loop_var: q }
+
+- name: Create access zone '{{ tenant_name }}'
+  dellemc.powerscale.accesszone:
+    az_name: "{{ tenant_name }}"
+    path: "{{ tenant_path | default(default_zone_base ~ '/' ~ tenant_name, true) }}"
+    groupnet: "{{ tenant_groupnet }}"
+    create_path: true
+    state: present

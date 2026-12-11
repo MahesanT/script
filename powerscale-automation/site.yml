@@ -1,0 +1,90 @@
+---
+# Interactive PowerScale automation. Normally launched through ./run.sh.
+#   ansible-playbook site.yml                              # pick from the menu
+#   ansible-playbook site.yml -e activity=nfs_create       # skip the menu
+#   ansible-playbook site.yml -e activity=nfs_create -e @examples/nfs_create.yml   # fully non-interactive
+- name: PowerScale OneFS automation
+  hosts: localhost
+  gather_facts: false
+
+  vars_prompt:
+    - name: ps_password
+      prompt: "OneFS password for {{ ps_user | default('admin') }} (or set POWERSCALE_PASSWORD)"
+      private: true
+      default: "{{ lookup('env', 'POWERSCALE_PASSWORD') }}"
+    - name: activity
+      prompt: |-
+
+        ============ PowerScale activities ============
+          1) tenant_create      Create tenant (access zone + base dir)
+          2) tenant_delete      Delete tenant (access zone)
+          3) user_create        Create local user
+          4) user_modify        Modify user (password, group, shell, enabled ...)
+          5) user_delete        Delete user
+          6) group_create       Create local group
+          7) group_members      Add/remove users in a group
+          8) group_delete       Delete group
+          9) directory_create   Create directory with owner/group/mode (+ optional quota)
+         10) nfs_create         Create NFS export + client access
+         11) nfs_add_clients    Grant clients access to an existing export
+         12) nfs_remove_clients Revoke clients from an existing export
+         13) nfs_delete         Delete NFS export
+         14) quota_set          Set directory SmartQuota
+         15) nfs_provision      FULL WORKFLOW: dir + owner + quota + export + clients
+         16) list               Show zones / users / groups / exports
+        Choose number or name
+      private: false
+
+  module_defaults:
+    dellemc.powerscale.accesszone: &conn
+      onefs_host: "{{ ps_host }}"
+      port_no: "{{ ps_port }}"
+      api_user: "{{ ps_user }}"
+      api_password: "{{ ps_password }}"
+      verify_ssl: "{{ ps_verify_ssl }}"
+    dellemc.powerscale.nfs: *conn
+    dellemc.powerscale.user: *conn
+    dellemc.powerscale.group: *conn
+    dellemc.powerscale.filesystem: *conn
+    dellemc.powerscale.smartquota: *conn
+    dellemc.powerscale.info: *conn
+
+  vars:
+    activity_map:
+      "1": tenant_create
+      "2": tenant_delete
+      "3": user_create
+      "4": user_modify
+      "5": user_delete
+      "6": group_create
+      "7": group_members
+      "8": group_delete
+      "9": directory_create
+      "10": nfs_create
+      "11": nfs_add_clients
+      "12": nfs_remove_clients
+      "13": nfs_delete
+      "14": quota_set
+      "15": nfs_provision
+      "16": list
+
+  tasks:
+    - name: Resolve activity
+      ansible.builtin.set_fact:
+        selected: "{{ activity_map[activity | string | trim] | default(activity | string | trim) }}"
+
+    - name: Validate activity
+      ansible.builtin.assert:
+        that: selected in activity_map.values()
+        fail_msg: "Unknown activity '{{ selected }}'. Valid: {{ activity_map.values() | join(', ') }}"
+
+    - name: Validate connection settings
+      ansible.builtin.assert:
+        that:
+          - ps_password | length > 0
+          - ps_host | length > 0
+        fail_msg: "Set ps_host in group_vars/all.yml and provide the password (POWERSCALE_PASSWORD or prompt)."
+      no_log: true
+
+    - name: "Run {{ selected }}"
+      ansible.builtin.include_tasks: "tasks/{{ selected }}.yml"

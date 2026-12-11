@@ -1,0 +1,26 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: nfs_path, prompt: "Export path (must exist, e.g. /ifs/data/media)" }
+    - { name: nfs_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: nfs_description, prompt: "Description (blank = none)" }
+    - { name: nfs_rw_clients, prompt: "Read/write clients (comma separated IPs/hosts/CIDR)" }
+    - { name: nfs_ro_clients, prompt: "Read-only clients (blank = none)" }
+    - { name: nfs_root_clients, prompt: "Root (no_root_squash) clients (blank = none)" }
+    - { name: nfs_map_root_user, prompt: "Map root to user (blank = no mapping, e.g. nobody)" }
+    - { name: nfs_security, prompt: "Security flavors (comma separated)", default: "unix" }
+  loop_control: { loop_var: q }
+
+- name: Create NFS export {{ nfs_path }}
+  dellemc.powerscale.nfs:
+    path: "{{ nfs_path }}"
+    access_zone: "{{ nfs_zone }}"
+    description: "{{ nfs_description | default(omit, true) }}"
+    security_flavors: "{{ (nfs_security if nfs_security is not string else nfs_security.split(',')) | map('trim') | list }}"
+    read_write_clients: "{{ (nfs_rw_clients if nfs_rw_clients is not string else nfs_rw_clients.split(',')) | map('trim') | reject('equalto', '') | list | default(omit, true) }}"
+    read_only_clients: "{{ (nfs_ro_clients if nfs_ro_clients is not string else nfs_ro_clients.split(',')) | map('trim') | reject('equalto', '') | list | default(omit, true) }}"
+    root_clients: "{{ (nfs_root_clients if nfs_root_clients is not string else nfs_root_clients.split(',')) | map('trim') | reject('equalto', '') | list | default(omit, true) }}"
+    map_root: "{{ {'enabled': true, 'user': nfs_map_root_user} if (nfs_map_root_user | string) != '' else omit }}"
+    ignore_unresolvable_hosts: true
+    state: present

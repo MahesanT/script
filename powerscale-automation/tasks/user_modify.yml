@@ -1,0 +1,31 @@
+---
+- name: Gather user inputs (blank = leave unchanged)
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: user_name, prompt: "Username to modify" }
+    - { name: user_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: user_provider, prompt: "Provider type", default: "{{ default_provider }}" }
+    - { name: user_password, prompt: "New password", secret: true }
+    - { name: user_primary_group, prompt: "New primary group" }
+    - { name: user_full_name, prompt: "New full name" }
+    - { name: user_email, prompt: "New email" }
+    - { name: user_home, prompt: "New home directory" }
+    - { name: user_shell, prompt: "New shell" }
+    - { name: user_enabled, prompt: "Enabled? (true/false)" }
+  loop_control: { loop_var: q }
+
+- name: Modify user '{{ user_name }}'
+  dellemc.powerscale.user:
+    user_name: "{{ user_name }}"
+    access_zone: "{{ user_zone }}"
+    provider_type: "{{ user_provider }}"
+    password: "{{ user_password | default(omit, true) }}"
+    update_password: "{{ 'always' if (user_password | string) != '' else omit }}"
+    primary_group: "{{ user_primary_group | default(omit, true) }}"
+    full_name: "{{ user_full_name | default(omit, true) }}"
+    email: "{{ user_email | default(omit, true) }}"
+    home_directory: "{{ user_home | default(omit, true) }}"
+    shell: "{{ user_shell | default(omit, true) }}"
+    enabled: "{{ (user_enabled | string | lower == 'true') if (user_enabled | string) != '' else omit }}"
+    state: present
+  no_log: true

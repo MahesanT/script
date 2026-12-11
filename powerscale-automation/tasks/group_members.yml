@@ -1,0 +1,24 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: group_name, prompt: "Group name" }
+    - { name: group_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: group_provider, prompt: "Group provider type", default: "{{ default_provider }}" }
+    - { name: group_member_action, prompt: "add or remove", default: "add" }
+    - { name: group_users, prompt: "Users (comma separated)" }
+  loop_control: { loop_var: q }
+
+- name: Build user list
+  ansible.builtin.set_fact:
+    _members: "{{ _members | default([]) + [{'user_name': item}] }}"
+  loop: "{{ (group_users if group_users is not string else group_users.split(',')) | map('trim') | reject('equalto', '') | list }}"
+
+- name: Update membership of '{{ group_name }}'
+  dellemc.powerscale.group:
+    group_name: "{{ group_name }}"
+    access_zone: "{{ group_zone }}"
+    provider_type: "{{ group_provider }}"
+    users: "{{ _members }}"
+    user_state: "{{ 'present-in-group' if group_member_action == 'add' else 'absent-in-group' }}"
+    state: present

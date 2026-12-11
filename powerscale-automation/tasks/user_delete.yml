@@ -1,0 +1,21 @@
+---
+- name: Gather inputs
+  ansible.builtin.include_tasks: _ask.yml
+  loop:
+    - { name: user_name, prompt: "Username to DELETE" }
+    - { name: user_zone, prompt: "Access zone", default: "{{ default_zone }}" }
+    - { name: user_provider, prompt: "Provider type", default: "{{ default_provider }}" }
+    - { name: confirm, prompt: "Type the username again to confirm" }
+  loop_control: { loop_var: q }
+
+- name: Confirm
+  ansible.builtin.assert:
+    that: confirm == user_name
+    fail_msg: "Confirmation does not match. Aborting."
+
+- name: Delete user '{{ user_name }}'
+  dellemc.powerscale.user:
+    user_name: "{{ user_name }}"
+    access_zone: "{{ user_zone }}"
+    provider_type: "{{ user_provider }}"
+    state: absent

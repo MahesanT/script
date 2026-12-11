@@ -1,0 +1,13 @@
+# Directory + owner + quota + export in one go.
+nfs_path: /ifs/acme/projects
+nfs_zone: acme
+dir_owner: acmeadmin
+dir_group: acmegrp
+dir_mode: "0770"
+dir_quota_gb: 500
+nfs_description: Acme projects
+nfs_rw_clients: [10.10.0.0/24]
+nfs_ro_clients: []
+nfs_root_clients: []
+nfs_map_root_user: ""
+nfs_security: unix

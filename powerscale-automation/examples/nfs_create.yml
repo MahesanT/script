@@ -1,0 +1,9 @@
+# ./run.sh nfs_create -e @examples/nfs_create.yml   (set POWERSCALE_PASSWORD first)
+nfs_path: /ifs/data/media
+nfs_zone: System
+nfs_description: Media share for home lab
+nfs_rw_clients: [192.168.1.20, 192.168.1.21]   # or "ip1,ip2"
+nfs_ro_clients: []
+nfs_root_clients: []
+nfs_map_root_user: ""        # e.g. nobody to squash root
+nfs_security: unix
